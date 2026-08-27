@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Eye Health Reminder — 20-20-20 &amp; Blink</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%91%81%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg1: #0f2027;
+    --bg2: #203a43;
+    --bg3: #2c5364;
+    --card: rgba(255, 255, 255, 0.06);
+    --card-border: rgba(255, 255, 255, 0.12);
+    --accent: #4fd1c5;
+    --accent-2: #63b3ed;
+    --text: #e6f1f5;
+    --muted: #9fb3bd;
+    --danger: #f6a5a5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2) 55%, var(--bg3));
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    line-height: 1.5;
+  }
+  .app {
+    width: 100%;
+    max-width: 460px;
+    background: var(--card);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  }
+  header { text-align: center; margin-bottom: 18px; }
+  header h1 { font-size: 1.25rem; font-weight: 650; letter-spacing: 0.2px; }
+  header p { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+  code { background: rgba(0,0,0,0.35); padding: 2px 6px; border-radius: 5px; font-size: 0.82em; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .banner {
+    background: rgba(246,165,165,0.14);
+    border: 1px solid rgba(246,165,165,0.4);
+    color: #ffd9d9; font-size: 0.82rem;
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 6px;
+  }
+  .banner b { color: #fff; }
+  .banner code { color: #ffd9d9; }
+  .status {
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 0.72rem;
+    color: var(--accent);
+    margin-top: 18px;
+    min-height: 1em;
+  }
+  .timer {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-size: 4.4rem;
+    font-weight: 300;
+    line-height: 1.05;
+    margin: 6px 0 4px;
+    letter-spacing: 1px;
+  }
+  .subtimer { text-align: center; color: var(--muted); font-size: 0.85rem; min-height: 1.1em; margin-bottom: 18px; }
+  .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 14px; }
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: 1px solid var(--card-border);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    padding: 11px 20px;
+    border-radius: 12px;
+    transition: transform 0.06s ease, background 0.2s ease, border-color 0.2s ease;
+  }
+  button:hover { background: rgba(255, 255, 255, 0.16); }
+  button:active { transform: translateY(1px); }
+  button:disabled { opacity: 0.6; cursor: default; }
+  button.primary { background: var(--accent); color: #06232a; border-color: transparent; font-weight: 600; }
+  button.primary:hover { background: #5fe0d4; }
+  .notif-row { text-align: center; margin-bottom: 18px; }
+  .notif-btn { width: 100%; }
+  .notif-buttons { display: flex; gap: 8px; margin-top: 8px; }
+  .notif-buttons button { flex: 1; padding: 9px 10px; font-size: 0.85rem; }
+  .notif-status { font-size: 0.78rem; color: var(--muted); margin-top: 8px; }
+  .notif-status.ok { color: var(--accent); }
+  .notif-status.warn { color: var(--danger); }
+  .diag { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.68rem; color: var(--muted); margin-top: 8px; opacity: 0.8; }
+  details { border-top: 1px solid var(--card-border); padding-top: 14px; margin-top: 4px; }
+  details + details { margin-top: 4px; }
+  summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "＋"; color: var(--muted); font-weight: 400; }
+  details[open] summary::after { content: "－"; }
+  .settings { margin-top: 14px; display: grid; gap: 14px; }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .field label { font-size: 0.88rem; color: var(--text); }
+  .field .hint { font-size: 0.72rem; color: var(--muted); }
+  .field input[type="number"] {
+    width: 84px; font: inherit; text-align: center;
+    background: rgba(0, 0, 0, 0.25); color: var(--text);
+    border: 1px solid var(--card-border); border-radius: 9px; padding: 8px;
+  }
+  .switch { position: relative; width: 46px; height: 26px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: rgba(255,255,255,0.15); border-radius: 999px; transition: 0.2s; }
+  .slider::before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: 0.2s; }
+  .switch input:checked + .slider { background: var(--accent); }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+  .help ol { padding-left: 18px; margin-top: 14px; }
+  .help li { margin-bottom: 9px; font-size: 0.83rem; color: var(--muted); }
+  .help li b { color: var(--text); }
+  .science { margin-top: 14px; font-size: 0.85rem; color: var(--muted); }
+  .science h3 { color: var(--text); font-size: 0.85rem; margin: 12px 0 4px; }
+  .science ul { padding-left: 18px; }
+  .science li { margin-bottom: 6px; }
+  .science cite { color: var(--accent-2); font-style: normal; }
+  .stats { text-align: center; font-size: 0.8rem; color: var(--muted); margin: 6px 0 16px; }
+  .stats b { color: var(--text); }
+
+  /* In-page toast (fallback reminder, always works when tab is visible) */
+  .toast {
+    position: fixed; top: 20px; right: 20px; z-index: 200; max-width: 330px;
+    background: rgba(18,38,46,0.98); border: 1px solid var(--accent); border-left: 4px solid var(--accent);
+    color: var(--text); padding: 14px 16px; border-radius: 12px;
+    box-shadow: 0 14px 44px rgba(0,0,0,0.55); font-size: 0.9rem;
+    opacity: 0; transform: translateY(-14px); pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast b { color: var(--accent); display: block; margin-bottom: 3px; }
+
+  /* Break overlay */
+  .overlay {
+    position: fixed; inset: 0; z-index: 100;
+    background: radial-gradient(circle at center, #123 0%, #06171d 100%);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 32px; animation: fade 0.4s ease;
+  }
+  .overlay.show { display: flex; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .overlay .eye { font-size: 3.2rem; animation: blink 3s infinite; }
+  @keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+  .overlay h2 { font-size: 1.6rem; font-weight: 500; margin: 14px 0 6px; }
+  .overlay p { color: var(--muted); max-width: 420px; margin-bottom: 4px; }
+  .overlay .big { font-size: 5rem; font-weight: 200; font-variant-numeric: tabular-nums; margin: 18px 0; color: var(--accent); }
+  .overlay .instructions { display: grid; gap: 10px; margin: 8px 0 22px; max-width: 360px; text-align: left; }
+  .overlay .instructions div { background: rgba(255,255,255,0.06); border: 1px solid var(--card-border); border-radius: 12px; padding: 12px 14px; font-size: 0.92rem; color: var(--text); }
+  footer { text-align: center; font-size: 0.7rem; color: var(--muted); margin-top: 18px; }
+</style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>👁️ Eye Health Reminder</h1>
+      <p>The 20-20-20 rule &amp; blink breaks</p>
+    </header>
+
+    <div class="banner" id="fileWarn" style="display:none">
+      <b>⚠️ Desktop notifications are blocked here.</b> This page was opened as a local file (<code>file://</code>), and browsers don't allow notifications from local files. Open <b>“Make notifications work”</b> below for the 2‑minute fix. The on‑screen reminder still works in the meantime.
+    </div>
+
+    <div class="status" id="status">Ready</div>
+    <div class="timer" id="timer">20:00</div>
+    <div class="subtimer" id="subtimer">Next distance &amp; blink break</div>
+
+    <div class="controls">
+      <button class="primary" id="startBtn">Start</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+
+    <div class="stats" id="stats">Breaks completed today: <b id="breakCount">0</b></div>
+
+    <div class="notif-row">
+      <button class="notif-btn" id="notifBtn">🔔 Enable desktop notifications</button>
+      <div class="notif-buttons">
+        <button id="testBtn">🔔 Send test</button>
+        <button id="previewBtn">👁️ Preview break</button>
+      </div>
+      <div class="notif-status" id="notifStatus">Enable notifications, then hit “Send test” to confirm they appear on your screen.</div>
+      <div class="diag" id="diag">Checking…</div>
+    </div>
+
+    <details id="helpPanel" class="help">
+      <summary>Make notifications work</summary>
+      <div>
+        <ol>
+          <li><b>Don't open it as a file.</b> If your address bar starts with <code>file://</code>, desktop notifications can't fire — that's a browser rule, not a bug. Serve it over localhost instead (next step).</li>
+          <li><b>Serve it over localhost.</b> Open a terminal in the folder containing this file and run one of:<br>
+            macOS / Linux: <code>python3 -m http.server 8000</code><br>
+            Windows: <code>py -m http.server 8000</code><br>
+            Then visit <code>http://localhost:8000/eye-health-reminder.html</code></li>
+          <li><b>Enable &amp; test.</b> Click <b>Enable desktop notifications</b> → <b>Allow</b>, then <b>Send test</b>. A system pop‑up should appear.</li>
+          <li><b>Still nothing? Check your OS.</b><br>
+            macOS: System Settings → Notifications → your browser → <b>Allow</b>; turn off Do Not Disturb / Focus.<br>
+            Windows: Settings → System → Notifications → on for your browser; turn off Focus assist.</li>
+        </ol>
+        <p style="font-size:0.78rem;color:var(--muted);margin-top:6px;">Want a reminder that works <b>without</b> keeping a browser tab open? Ask me to build a native macOS / Windows / Linux version that runs on a schedule.</p>
+      </div>
+    </details>
+
+    <details id="settingsPanel">
+      <summary>Settings</summary>
+      <div class="settings">
+        <div class="field">
+          <div><label for="workInput">Work interval</label><div class="hint">minutes between breaks</div></div>
+          <input type="number" id="workInput" min="1" max="120" value="20" />
+        </div>
+        <div class="field">
+          <div><label for="breakInput">Break length</label><div class="hint">seconds to look away</div></div>
+          <input type="number" id="breakInput" min="5" max="300" value="20" />
+        </div>
+        <div class="field">
+          <label for="soundToggle">Chime sound</label>
+          <span class="switch"><input type="checkbox" id="soundToggle" checked /><span class="slider"></span></span>
+        </div>
+        <div class="field">
+          <label for="overlayToggle">Full-screen break overlay</label>
+          <span class="switch"><input type="checkbox" id="overlayToggle" checked /><span class="slider"></span></span>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>Why this works</summary>
+      <div class="science">
+        <h3>Look into the distance — the 20-20-20 rule</h3>
+        <ul>
+          <li>Every <b>20 minutes</b>, look at something at least <b>20 feet (≈6 m)</b> away for at least <b>20 seconds</b>. At ~20 ft your eyes are near their relaxed focus, so the focusing (ciliary) muscle unclenches after sustained near work.</li>
+          <li>Recommended by the <cite>American Academy of Ophthalmology</cite> and the <cite>American Optometric Association</cite> to ease digital eye strain (computer vision syndrome).</li>
+        </ul>
+        <h3>Blink — fully and often</h3>
+        <ul>
+          <li>At rest people blink ~15–20×/min, but during screen use the rate drops to roughly <b>7×/min</b> with more incomplete blinks, destabilising the tear film and drying the eyes (<cite>Tsubota &amp; Nakamori, New England Journal of Medicine, 1993</cite>).</li>
+          <li>During each break, do several <b>slow, complete blinks</b> (close gently, pause, then open) to re-spread the tear film.</li>
+        </ul>
+        <p style="margin-top:10px;font-size:0.78rem;">Note: 20-20-20 is the standard, low-risk recommendation from eye-care bodies; the screen-related drop in blink rate is well documented. It complements — but does not replace — an eye exam if you have persistent symptoms.</p>
+      </div>
+    </details>
+
+    <footer>Keep this tab open in the background. Runs entirely on your device — no data leaves your browser.</footer>
+  </main>
+
+  <!-- In-page toast fallback -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Break overlay -->
+  <div class="overlay" id="overlay">
+    <div class="eye">👁️</div>
+    <h2>Rest your eyes</h2>
+    <p>Look at something about <b>20 feet (6 m)</b> away.</p>
+    <div class="big" id="overlayCount">20</div>
+    <div class="instructions">
+      <div>🔭 Focus on the most distant thing you can see — out a window if possible.</div>
+      <div>😌 Blink slowly and fully several times to re-wet your eyes.</div>
+    </div>
+    <button id="skipBtn">Skip break</button>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- Elements ----
+  var el = {
+    status: document.getElementById("status"),
+    timer: document.getElementById("timer"),
+    subtimer: document.getElementById("subtimer"),
+    startBtn: document.getElementById("startBtn"),
+    resetBtn: document.getElementById("resetBtn"),
+    notifBtn: document.getElementById("notifBtn"),
+    notifStatus: document.getElementById("notifStatus"),
+    diag: document.getElementById("diag"),
+    fileWarn: document.getElementById("fileWarn"),
+    helpPanel: document.getElementById("helpPanel"),
+    testBtn: document.getElementById("testBtn"),
+    previewBtn: document.getElementById("previewBtn"),
+    toast: document.getElementById("toast"),
+    workInput: document.getElementById("workInput"),
+    breakInput: document.getElementById("breakInput"),
+    soundToggle: document.getElementById("soundToggle"),
+    overlayToggle: document.getElementById("overlayToggle"),
+    overlay: document.getElementById("overlay"),
+    overlayCount: document.getElementById("overlayCount"),
+    skipBtn: document.getElementById("skipBtn"),
+    breakCount: document.getElementById("breakCount"),
+    stats: document.getElementById("stats")
+  };
+
+  // ---- State ----
+  var S = {
+    running: false,
+    phase: "work",      // "work" | "break"
+    targetTime: null,   // timestamp (ms) when current phase ends
+    remainingMs: null,  // set while paused to allow resume
+    workMs: 20 * 60 * 1000,
+    breakMs: 20 * 1000
+  };
+
+  var LS_SETTINGS = "eyeReminder.settings.v1";
+  var LS_STATS = "eyeReminder.stats.v1";
+  var helpAutoOpened = false;
+
+  // ---- Settings persistence ----
+  function loadSettings() {
+    try {
+      var s = JSON.parse(localStorage.getItem(LS_SETTINGS) || "{}");
+      if (s.workMin) el.workInput.value = s.workMin;
+      if (s.breakSec) el.breakInput.value = s.breakSec;
+      if (typeof s.sound === "boolean") el.soundToggle.checked = s.sound;
+      if (typeof s.overlay === "boolean") el.overlayToggle.checked = s.overlay;
+    } catch (e) {}
+    applySettings();
+  }
+  function saveSettings() {
+    try {
+      localStorage.setItem(LS_SETTINGS, JSON.stringify({
+        workMin: clampNum(el.workInput.value, 1, 120, 20),
+        breakSec: clampNum(el.breakInput.value, 5, 300, 20),
+        sound: el.soundToggle.checked,
+        overlay: el.overlayToggle.checked
+      }));
+    } catch (e) {}
+  }
+  function clampNum(v, min, max, dflt) {
+    v = parseInt(v, 10);
+    if (isNaN(v)) v = dflt;
+    return Math.max(min, Math.min(max, v));
+  }
+  function applySettings() {
+    S.workMs = clampNum(el.workInput.value, 1, 120, 20) * 60 * 1000;
+    S.breakMs = clampNum(el.breakInput.value, 5, 300, 20) * 1000;
+    if (!S.running && S.phase === "work" && S.remainingMs === null) {
+      renderTime(S.workMs);
+    }
+    saveSettings();
+  }
+
+  // ---- Daily stats ----
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+  }
+  function getStats() {
+    try {
+      var s = JSON.parse(localStorage.getItem(LS_STATS) || "{}");
+      if (s.date !== todayKey()) s = { date: todayKey(), count: 0 };
+      return s;
+    } catch (e) { return { date: todayKey(), count: 0 }; }
+  }
+  function bumpStats() {
+    var s = getStats();
+    s.count += 1;
+    try { localStorage.setItem(LS_STATS, JSON.stringify(s)); } catch (e) {}
+    renderStats();
+  }
+  function renderStats() {
+    el.breakCount.textContent = getStats().count;
+  }
+
+  // ---- Sound (WebAudio, no external files) ----
+  var audioCtx = null;
+  function chime(freqs) {
+    if (!el.soundToggle.checked) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      freqs.forEach(function (f, i) {
+        var o = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        o.type = "sine";
+        o.frequency.value = f;
+        o.connect(g); g.connect(audioCtx.destination);
+        var t = audioCtx.currentTime + i * 0.18;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.22, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+        o.start(t); o.stop(t + 0.95);
+      });
+    } catch (e) {}
+  }
+
+  // ---- Notifications & diagnostics ----
+  function envInfo() {
+    var supported = ("Notification" in window);
+    return {
+      supported: supported,
+      proto: location.protocol,
+      isFile: location.protocol === "file:",
+      secure: !!window.isSecureContext,
+      perm: supported ? Notification.permission : "unsupported"
+    };
+  }
+  function setMsg(msg, cls) {
+    el.notifStatus.textContent = msg;
+    el.notifStatus.className = "notif-status" + (cls ? " " + cls : "");
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; });
+  }
+
+  // Guaranteed on-screen reminder (works whenever the tab is visible)
+  var toastTimer = null;
+  function showToast(title, body) {
+    el.toast.innerHTML = "<b>" + esc(title) + "</b>" + esc(body);
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 9000);
+  }
+
+  // Attempt a real OS notification; returns true if it could be created
+  function rawNotify(title, body) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return false;
+    try { new Notification(title, { body: body, tag: "eye", renotify: true }); return true; }
+    catch (e) { return false; }
+  }
+
+  function updateNotifUI() {
+    var info = envInfo();
+    var protoLabel = info.isFile ? "file:// (local file)" : (info.proto.replace(":", "") + "://");
+    el.diag.textContent = "Page: " + protoLabel + "  ·  Secure context: " + (info.secure ? "yes" : "no") + "  ·  Permission: " + info.perm;
+
+    var problem = false;
+    el.fileWarn.style.display = info.isFile ? "block" : "none";
+
+    if (!info.supported) {
+      el.notifBtn.style.display = "none";
+      setMsg("This browser has no desktop-notification support. The on-screen reminder, overlay and chime will still fire.", "warn");
+      problem = true;
+    } else if (info.isFile) {
+      el.notifBtn.textContent = "🔔 Enable desktop notifications";
+      el.notifBtn.disabled = false;
+      setMsg("Blocked: this page was opened as a local file. See “Make notifications work” below. The on-screen reminder still works.", "warn");
+      problem = true;
+    } else if (info.perm === "granted") {
+      el.notifBtn.textContent = "🔔 Notifications on";
+      el.notifBtn.disabled = true;
+      setMsg("Desktop notifications are on. Hit “Send test” to confirm they appear on your screen.", "ok");
+    } else if (info.perm === "denied") {
+      el.notifBtn.textContent = "🔔 Notifications blocked";
+      el.notifBtn.disabled = false;
+      setMsg("Blocked for this page. Click the padlock icon in the address bar → allow Notifications → reload.", "warn");
+      problem = true;
+    } else {
+      el.notifBtn.textContent = "🔔 Enable desktop notifications";
+      el.notifBtn.disabled = false;
+      setMsg("Click Enable and choose Allow, then hit “Send test”.", "");
+    }
+
+    if (problem && !helpAutoOpened) { el.helpPanel.open = true; helpAutoOpened = true; }
+  }
+
+  function requestNotif() {
+    var info = envInfo();
+    if (!info.supported) return;
+    if (info.isFile) {
+      setMsg("Can't enable on a file:// page — serve it over http://localhost first (see “Make notifications work”).", "warn");
+      el.helpPanel.open = true;
+      return;
+    }
+    var done = false;
+    var handle = function () {
+      if (done) return; done = true;
+      updateNotifUI();
+      if (Notification.permission === "granted") {
+        rawNotify("👁️ Eye Health Reminder", "Notifications are on — I'll remind you every " + (S.workMs / 60000) + " min. This is what a reminder looks like.");
+        showToast("👁️ Notifications on", "I'll remind you every " + (S.workMs / 60000) + " min.");
+      }
+    };
+    try {
+      var r = Notification.requestPermission(handle); // callback form (older Safari)
+      if (r && typeof r.then === "function") r.then(handle); // promise form (modern)
+    } catch (e) {
+      try { Notification.requestPermission().then(handle); } catch (e2) {}
+    }
+  }
+
+  // Used by break start/end: always show the on-screen toast, plus an OS notification if allowed
+  function notify(title, body) {
+    showToast(title, body);
+    rawNotify(title, body);
+  }
+
+  function sendTest() {
+    var info = envInfo();
+    showToast("👁️ Test reminder", "This is the on-screen reminder. A system pop-up should appear too if enabled.");
+    chime([523.25, 659.25, 783.99]);
+    if (!info.supported) {
+      setMsg("No Notification API in this browser — but the on-screen reminder + chime you just saw/heard will still fire on every break.", "warn");
+      return;
+    }
+    if (info.isFile) {
+      setMsg("You saw the on-screen reminder, but system pop-ups are blocked on file:// pages. Serve over localhost — see “Make notifications work”.", "warn");
+      el.helpPanel.open = true;
+      return;
+    }
+    if (info.perm === "granted") {
+      var ok = rawNotify("👁️ Test notification", "If you can see this system pop-up, desktop reminders are working. 🎉");
+      if (ok) setMsg("Sent a system notification. Don't see it? Check your OS notification settings and Do Not Disturb / Focus.", "ok");
+      else setMsg("The browser refused to create a system notification. Check OS notification settings for this browser.", "warn");
+    } else if (info.perm === "default") {
+      setMsg("Click “Enable desktop notifications” first, then Send test. (You still saw the on-screen reminder just now.)", "warn");
+    } else {
+      setMsg("System notifications are blocked. Re-enable via the padlock icon → Notifications → reload. The on-screen reminder still works.", "warn");
+    }
+  }
+
+  // ---- Time rendering ----
+  function fmt(ms) {
+    if (ms < 0) ms = 0;
+    var total = Math.round(ms / 1000);
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function renderTime(ms) { el.timer.textContent = fmt(ms); }
+
+  // ---- Phase control ----
+  function beginPhase(phase) {
+    S.phase = phase;
+    S.remainingMs = null;
+    S.targetTime = Date.now() + (phase === "work" ? S.workMs : S.breakMs);
+    if (phase === "work") {
+      el.status.textContent = "Working — next break coming up";
+      el.subtimer.textContent = "Next distance & blink break";
+      hideOverlay();
+    } else {
+      el.status.textContent = "Break — look away & blink";
+      el.subtimer.textContent = "Focus ~20 ft (6 m) away and blink slowly";
+      onBreakStart();
+    }
+  }
+
+  function onBreakStart() {
+    bumpStats();
+    chime([523.25, 659.25, 783.99]); // ascending C-E-G
+    notify("👁️ Time to rest your eyes", "Look at something ~20 ft (6 m) away for " + Math.round(S.breakMs / 1000) + "s and blink slowly.");
+    if (el.overlayToggle.checked) showOverlay();
+    flashTitle("👁️ Look away & blink");
+  }
+  function onBreakEnd() {
+    chime([783.99, 523.25]); // gentle descending
+    notify("✅ Break done", "Back to work — I'll remind you again in " + (S.workMs / 60000) + " min.");
+    stopFlashTitle();
+  }
+
+  // ---- Overlay ----
+  function showOverlay() { el.overlay.classList.add("show"); }
+  function hideOverlay() { el.overlay.classList.remove("show"); }
+
+  // ---- Title flashing for background attention ----
+  var flashInt = null, origTitle = document.title;
+  function flashTitle(msg) {
+    stopFlashTitle();
+    var on = false;
+    flashInt = setInterval(function () {
+      document.title = on ? origTitle : msg;
+      on = !on;
+    }, 900);
+  }
+  function stopFlashTitle() {
+    if (flashInt) { clearInterval(flashInt); flashInt = null; }
+    document.title = origTitle;
+  }
+
+  // ---- Main loop (timestamp-based; robust to background throttling) ----
+  function tick() {
+    if (!S.running || S.targetTime === null) return;
+    var remaining = S.targetTime - Date.now();
+    if (S.phase === "work") {
+      renderTime(remaining);
+      if (remaining <= 0) beginPhase("break");
+    } else {
+      var secs = Math.max(0, Math.ceil(remaining / 1000));
+      el.overlayCount.textContent = secs;
+      renderTime(remaining);
+      if (remaining <= 0) { onBreakEnd(); beginPhase("work"); }
+    }
+  }
+  setInterval(tick, 250);
+
+  // ---- Controls ----
+  function start() {
+    if (S.running) return;
+    S.running = true;
+    if (S.remainingMs !== null) {
+      S.targetTime = Date.now() + S.remainingMs;
+      S.remainingMs = null;
+      el.status.textContent = S.phase === "work" ? "Working — next break coming up" : "Break — look away & blink";
+    } else {
+      beginPhase("work");
+    }
+    el.startBtn.textContent = "Pause";
+  }
+  function pause() {
+    if (!S.running) return;
+    S.running = false;
+    S.remainingMs = Math.max(0, S.targetTime - Date.now());
+    el.startBtn.textContent = "Resume";
+    el.status.textContent = "Paused";
+  }
+  function reset() {
+    S.running = false;
+    S.phase = "work";
+    S.targetTime = null;
+    S.remainingMs = null;
+    hideOverlay();
+    stopFlashTitle();
+    el.startBtn.textContent = "Start";
+    el.status.textContent = "Ready";
+    el.subtimer.textContent = "Next distance & blink break";
+    renderTime(S.workMs);
+  }
+  function skipBreak() {
+    if (S.phase === "break") { onBreakEnd(); beginPhase("work"); }
+  }
+  // Jump straight into a break so you can see/hear the full reminder now
+  function previewBreak() {
+    S.running = true;
+    el.startBtn.textContent = "Pause";
+    beginPhase("break");
+  }
+
+  el.startBtn.addEventListener("click", function () { S.running ? pause() : start(); });
+  el.resetBtn.addEventListener("click", reset);
+  el.skipBtn.addEventListener("click", skipBreak);
+  el.notifBtn.addEventListener("click", requestNotif);
+  el.testBtn.addEventListener("click", sendTest);
+  el.previewBtn.addEventListener("click", previewBreak);
+  el.workInput.addEventListener("change", applySettings);
+  el.breakInput.addEventListener("change", applySettings);
+  el.soundToggle.addEventListener("change", saveSettings);
+  el.overlayToggle.addEventListener("change", saveSettings);
+
+  // ---- Init ----
+  loadSettings();
+  renderStats();
+  updateNotifUI();
+  renderTime(S.workMs);
+})();
+</script>
+</body>
+</html>
